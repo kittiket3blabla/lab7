@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>EvoTrack · PWA</title>
+    <style>
+        /* --- СТИЛИ (CSS) --- */
+        :root {
+            --primary: #6366f1;
+            --primary-grad: linear-gradient(135deg, #667eea, #764ba2);
+            --bg: #f8fafd;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --shadow: 0 10px 25px rgba(102, 126, 234, 0.1);
+            --border: #eef2f6;
+            --glass-bg: rgba(255, 255, 255, 0.8);
+        }
+
+        /* Класс для Тёмной темы */
+        .app.dark {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f1f5f9;
+            --text-light: #94a3b8;
+            --shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            --border: #334155;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+        }
+
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            font-family: 'Inter', -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #4c46b3;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; margin: 0;
+        }
+
+        .app {
+            width: 375px; height: 812px;
+            background: var(--bg); border-radius: 45px;
+            overflow: hidden; position: relative;
+            display: flex; flex-direction: column;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            transition: background 0.3s ease;
+        }
+
+        /* ИСПРАВЛЕНИЕ СКРОЛЛА: Экран теперь flex-контейнер */
+        .screen {
+            display: none; flex-direction: column; height: 100%;
+            padding: 50px 20px 0; /* Убрали нижний паддинг здесь */
+            overflow: hidden; 
+        }
+        .screen.active { display: flex; }
+
+        /* Заголовки */
+        .greeting h1 { font-size: 30px; color: var(--primary); margin-bottom: 4px; }
+        .date-today { color: var(--text-light); font-size: 14px; margin-bottom: 25px; }
+        h1, h2, h3 { color: var(--text); }
+
+        /* Карточки статистики */
+        .stats-cards { display: flex; gap: 12px; margin-bottom: 30px; flex-shrink: 0; }
+        .stat-mini-card {
+            background: var(--card-bg); padding: 18px 10px; border-radius: 24px;
+            flex: 1; text-align: center; box-shadow: var(--shadow);
+            transition: background 0.3s;
+        }
+        .stat-mini-value { display: block; font-size: 24px; font-weight: 800; color: var(--primary); }
+        .stat-mini-label { font-size: 12px; color: var(--text-light); }
+
+        /* Список привычек (ИСПРАВЛЕНО: Теперь скроллится только он) */
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-shrink: 0; }
+        .edit-btn { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; padding: 6px 12px; color: var(--primary); cursor: pointer; }
+
+        .habits-list { 
+            display: flex; flex-direction: column; gap: 12px; 
+            overflow-y: auto; flex: 1; padding-bottom: 20px;
+            scrollbar-width: none;
+        }
+        .habits-list::-webkit-scrollbar { display: none; }
+
+        .habit-card {
+            background: var(--card-bg); padding: 16px 20px; border-radius: 22px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: var(--shadow); transition: 0.3s;
+            flex-shrink: 0;
+        }
+        .habit-card.editing { border: 2px solid var(--primary); transform: scale(1.02); }
+        .habit-name { font-weight: 600; color: var(--text); }
+        .habit-streak { font-size: 13px; color: var(--primary); display: block; }
+
+        .habit-check {
+            appearance: none; width: 28px; height: 28px; border-radius: 50%;
+            border: 2px solid var(--border); cursor: pointer; transition: 0.3s;
+        }
+        .habit-check:checked { background: var(--primary); border-color: var(--primary); }
+
+        /* Форма добавления (ИСПРАВЛЕНО: Больше не перекрывает список) */
+        .add-habit-form { 
+            padding: 15px 0 100px; /* Отступ 100px чтобы не быть под nav */
+            display: flex; gap: 10px; flex-shrink: 0;
+            background: var(--bg);
+        }
+        .add-habit-form input {
+            flex: 1; padding: 16px 22px; border-radius: 30px; border: 1px solid var(--border); 
+            outline: none; box-shadow: var(--shadow); background: var(--card-bg); color: var(--text);
+        }
+        .plus-btn {
+            width: 52px; height: 52px; background: var(--primary-grad);
+            color: white; border: none; border-radius: 26px; font-size: 26px; cursor: pointer;
+        }
+
+        /* Навигация (ИСПРАВЛЕНО: "Ровная" панель) */
+        .bottom-nav {
+            position: absolute; bottom: 0; left: 0; width: 100%; background: var(--card-bg);
+            display: flex; justify-content: space-around; padding: 15px 10px 30px;
+            border-radius: 35px 35px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,0.05);
+            z-index: 100;
+        }
+        .nav-btn { background: none; border: none; font-size: 24px; padding: 12px; color: #94a3b8; cursor: pointer; border-radius: 22px; }
+        .nav-btn.active { background: #6366f115; color: var(--primary); transform: scale(1.1); }
+
+        /* Статистика детальная */
+        .progress-ring { position: relative; display: flex; justify-content: center; margin: 30px 0; flex-shrink: 0; }
+        .progress-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+        .progress-big { font-size: 36px; font-weight: 800; color: var(--primary); display: block; }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 25px; flex-shrink: 0; }
+        .stat-detailed-card { background: var(--card-bg); padding: 15px 5px; border-radius: 20px; text-align: center; box-shadow: var(--shadow); }
+        .stat-detailed-value { display: block; font-size: 20px; font-weight: 700; color: var(--primary); }
+
+        /* График и Стекло */
+        .glass { background: var(--card-bg); border-radius: 28px; padding: 22px; margin-bottom: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+        .week-chart { display: flex; align-items: flex-end; gap: 8px; height: 100px; margin: 15px 0; }
+        .chart-bar { flex: 1; background: var(--primary-grad); border-radius: 6px; min-height: 5px; transition: height 0.3s; }
+        .chart-labels { display: flex; justify-content: space-between; color: var(--text-light); font-size: 12px; }
+
+        /* Профиль */
+        .avatar-large {
+            width: 110px; height: 110px; background: var(--primary-grad); border-radius: 50%;
+            margin: 0 auto 20px; display: flex; align-items: center; justify-content: center;
+            font-size: 45px; color: white; border: 4px solid var(--card-bg); box-shadow: var(--shadow); overflow: hidden;
+        }
+        .avatar-large img { width: 100%; height: 100%; object-fit: cover; }
+        .info-row { display: flex; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--border); color: var(--text); }
+        .info-label { color: var(--text-light); font-size: 14px; }
+        .info-value { font-weight: 600; color: var(--text); }
+
+        .badges-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; padding-bottom: 120px; }
+        .badge { background: var(--card-bg); padding: 12px; border-radius: 18px; text-align: center; font-size: 13px; color: var(--text); box-shadow: var(--shadow); }
+
+        /* Настройки */
+        .app-info { text-align: center; color: var(--text-light); font-size: 12px; margin-top: 20px; padding-bottom: 120px; }
+
+        /* Модалка */
+        .modal {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); justify-content: center; align-items: center; z-index: 200;
+        }
+        .modal.show { display: flex; }
+        .modal-content { background: var(--card-bg); width: 90%; padding: 25px; border-radius: 30px; color: var(--text); }
+        .modal-content input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text); }
+        
+        /* Переключатели */
+        .switch { position: relative; display: inline-block; width: 46px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #cbd5e1; transition: .3s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; transition: .3s; border-radius: 50%; }
+        input:checked + .slider { background: var(--primary); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        .danger-btn { width: 100%; padding: 16px; border-radius: 22px; border: none; background: #fee2e2; color: #ef4444; font-weight: 700; margin-bottom: 12px; cursor: pointer; }
+        .export-btn { width: 100%; padding: 16px; border-radius: 22px; border: none; background: #e0f2fe; color: #0ea5e9; font-weight: 700; cursor: pointer; }
+        
+        @keyframes slideUp { from { transform: translate(-50%, 20px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div class="app" id="app">
+        <div class="screen screen-main active" id="screenMain">
+            <div class="greeting">
+                <h1>Привет, <span id="userNameDisplay">Тихон</span>! 👋</h1>
+                <p class="date-today">21 февраля 2026</p>
+            </div>
+            <div class="stats-cards">
+                <div class="stat-mini-card"><span class="stat-mini-value" id="completedToday">0</span><span class="stat-mini-label">сегодня</span></div>
+                <div class="stat-mini-card"><span class="stat-mini-value" id="totalHabits">0</span><span class="stat-mini-label">всего</span></div>
+                <div class="stat-mini-card"><span class="stat-mini-value">7</span><span class="stat-mini-label">дней подряд</span></div>
+            </div>
+            <div class="section-header">
+                <h2>Мои привычки</h2>
+                <button class="edit-btn" id="editHabitsBtn">✎</button>
+            </div>
+            <div class="habits-list" id="habitsContainer"></div>
+            <div class="add-habit-form">
+                <input type="text" id="habitInput" placeholder="Новая привычка...">
+                <button id="addHabitBtn" class="plus-btn">+</button>
+            </div>
+        </div>
+
+        <div class="screen screen-stats" id="screenStats">
+            <div class="greeting"><h1>Статистика</h1></div>
+            <div class="progress-ring">
+                <svg width="180" height="180" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="54" fill="none" stroke="var(--border)" stroke-width="10"/>
+                    <circle id="progressCircle" cx="60" cy="60" r="54" fill="none" stroke="var(--primary)" stroke-width="10" stroke-dasharray="339.292" stroke-dashoffset="339" transform="rotate(-90 60 60)"/>
+                </svg>
+                <div class="progress-center">
+                    <span class="progress-big" id="progressPercent">0%</span>
+                    <span>выполнено</span>
+                </div>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-detailed-card"><span class="stat-detailed-value" id="weeklyAvg">0</span><span class="stat-mini-label">в день</span></div>
+                <div class="stat-detailed-card"><span class="stat-detailed-value" id="bestStreak">0</span><span class="stat-mini-label">макс. streak</span></div>
+                <div class="stat-detailed-card"><span class="stat-detailed-value" id="totalCompleted">0</span><span class="stat-mini-label">всего</span></div>
+            </div>
+            <div class="glass">
+                <h3>Активность за неделю</h3>
+                <div class="week-chart" id="weekChart"></div>
+                <div class="chart-labels"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+            </div>
+        </div>
+
+        <div class="screen screen-profile" id="screenProfile">
+            <div class="section-header">
+                <h1>Профиль</h1>
+                <button class="edit-btn" id="editProfileBtn">✎ Редактировать</button>
+            </div>
+            <div class="avatar-large" id="avatarPreview">👤</div>
+            <input type="file" id="avatarUpload" accept="image/*" style="display: none">
+            <div class="glass">
+                <div class="info-row"><span class="info-label">Имя</span><span class="info-value" id="profileName">-</span></div>
+                <div class="info-row"><span class="info-label">Никнейм</span><span class="info-value" id="profileUsername">-</span></div>
+                <div class="info-row"><span class="info-label">Email</span><span class="info-value" id="profileEmail">-</span></div>
+                <div class="info-row"><span class="info-label">Город</span><span class="info-value" id="profileCity">-</span></div>
+                <div class="info-row" style="border:none"><span class="info-label">Цель</span><span class="info-value" id="profileGoal">-</span></div>
+            </div>
+            <h3>Достижения</h3>
+            <div class="badges-grid">
+                <div class="badge">🔥 7 дней</div><div class="badge">⚡ 30 дней</div>
+                <div class="badge">🌟 100 целей</div><div class="badge">🌅 Ранняя пташка</div>
+            </div>
+        </div>
+
+        <div class="screen screen-settings" id="screenSettings">
+            <div class="greeting"><h1>Настройки</h1></div>
+            <div class="glass">
+                <div class="info-row" style="border:none"><span>🌙 Тёмная тема</span><label class="switch"><input type="checkbox" id="themeToggle"><span class="slider"></span></label></div>
+                <div class="info-row" style="border:none; margin-top:10px;"><span>🔔 Уведомления</span><label class="switch"><input type="checkbox" checked id="notifToggle"><span class="slider"></span></label></div>
+            </div>
+            <div class="glass">
+                <button class="danger-btn" id="resetData">🔄 Сбросить все данные</button>
+                <button class="export-btn" id="exportData">📥 Экспорт данных</button>
+            </div>
+            <div class="app-info"><p>EvoTrack v1.2.0</p><p>PWA Ready</p></div>
+        </div>
+
+        <nav class="bottom-nav">
+            <button class="nav-btn active" data-screen="main">🏠</button>
+            <button class="nav-btn" data-screen="stats">📊</button>
+            <button class="nav-btn" data-screen="profile">👤</button>
+            <button class="nav-btn" data-screen="settings">⚙️</button>
+        </nav>
+
+        <div class="modal" id="profileModal">
+            <div class="modal-content">
+                <h2>Редактировать</h2>
+                <input type="text" id="editName" placeholder="Имя">
+                <input type="text" id="editUsername" placeholder="Никнейм">
+                <input type="email" id="editEmail" placeholder="Email">
+                <input type="text" id="editCity" placeholder="Город">
+                <input type="text" id="editGoal" placeholder="Цель">
+                <div class="modal-buttons">
+                    <button class="cancel-btn" id="cancelEdit">Отмена</button>
+                    <button class="save-btn" id="saveProfile">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let habits = [
+            { id: '1', name: 'Зарядка', streak: 7, done: false },
+            { id: '2', name: 'Медитация', streak: 12, done: true },
+            { id: '3', name: 'Чтение', streak: 5, done: false },
+            { id: '4', name: 'Вода 2л', streak: 9, done: true },
+            { id: '5', name: 'Прогулка', streak: 3, done: false }
+        ];
+
+        let profile = {
+            name: 'Тихон Жизневский',
+            username: '@tihon_dev',
+            email: 'Tihon@example.com',
+            city: 'Санкт-Петербург',
+            goal: '10,000 шагов в день',
+            avatar: null
+        };
+
+        const screens = {
+            main: document.getElementById('screenMain'),
+            stats: document.getElementById('screenStats'),
+            profile: document.getElementById('screenProfile'),
+            settings: document.getElementById('screenSettings')
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+            renderHabits();
+            updateStats();
+            generateChart();
+            updateProfileDisplay();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchScreen(btn.dataset.screen));
+            });
+
+            document.getElementById('addHabitBtn').addEventListener('click', addNewHabit);
+            
+            document.getElementById('editProfileBtn').addEventListener('click', openProfileModal);
+            document.getElementById('avatarUpload').addEventListener('change', handleAvatarUpload);
+            document.getElementById('avatarPreview').addEventListener('click', () => document.getElementById('avatarUpload').click());
+            document.getElementById('saveProfile').addEventListener('click', saveProfile);
+            document.getElementById('cancelEdit').addEventListener('click', closeProfileModal);
+            
+            // ИСПРАВЛЕНО: Теперь переключает класс dark
+            document.getElementById('themeToggle').addEventListener('change', (e) => {
+                document.getElementById('app').classList.toggle('dark', e.target.checked);
+            });
+
+            document.getElementById('resetData').addEventListener('click', resetAllData);
+            document.getElementById('exportData').addEventListener('click', exportData);
+            document.getElementById('editHabitsBtn').addEventListener('click', toggleHabitEditing);
+        }
+
+        function switchScreen(screenId) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[screenId].classList.add('active');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.screen === screenId);
+            });
+            if (screenId === 'stats') generateChart();
+        }
+
+        function renderHabits() {
+            const container = document.getElementById('habitsContainer');
+            container.innerHTML = '';
+            habits.forEach(habit => {
+                const card = document.createElement('div');
+                card.className = 'habit-card';
+                card.dataset.id = habit.id;
+                card.innerHTML = `
+                    <div class="habit-info">
+                        <span class="habit-name">${habit.name}</span>
+                        <span class="habit-streak">🔥 ${habit.streak} дней</span>
+                    </div>
+                    <input type="checkbox" class="habit-check" ${habit.done ? 'checked' : ''}>
+                `;
+                const checkbox = card.querySelector('.habit-check');
+                checkbox.addEventListener('change', (e) => {
+                    habit.done = e.target.checked;
+                    if (habit.done) habit.streak += 1;
+                    updateStats();
+                    saveToLocalStorage();
+                });
+                container.appendChild(card);
+            });
+        }
+
+        function addNewHabit() {
+            const input = document.getElementById('habitInput');
+            const name = input.value.trim();
+            if (!name) return;
+            habits.push({ id: Date.now().toString(), name: name, streak: 0, done: false });
+            renderHabits();
+            updateStats();
+            saveToLocalStorage();
+            input.value = '';
+            showNotification('Добавлено!');
+        }
+
+        let isEditingHabits = false;
+        function toggleHabitEditing() {
+            isEditingHabits = !isEditingHabits;
+            document.querySelectorAll('.habit-card').forEach(card => {
+                card.classList.toggle('editing', isEditingHabits);
+                if (isEditingHabits && !card.querySelector('.del-btn')) {
+                    const btn = document.createElement('button');
+                    btn.className = 'del-btn';
+                    btn.innerHTML = '✕';
+                    btn.style.cssText = 'background:#ef4444; color:white; border:none; border-radius:10px; padding:5px 10px; margin-left:10px; cursor:pointer;';
+                    btn.onclick = () => {
+                        habits = habits.filter(h => h.id !== card.dataset.id);
+                        renderHabits();
+                        updateStats();
+                        saveToLocalStorage();
+                    };
+                    card.appendChild(btn);
+                } else if (!isEditingHabits) {
+                    const b = card.querySelector('.del-btn'); if(b) b.remove();
+                }
+            });
+        }
+
+        function updateStats() {
+            const done = habits.filter(h => h.done).length;
+            const total = habits.length;
+            document.getElementById('completedToday').textContent = done;
+            document.getElementById('totalHabits').textContent = total;
+            document.getElementById('totalCompleted').textContent = habits.reduce((s, h) => s + h.streak, 0);
+            document.getElementById('bestStreak').textContent = habits.length ? Math.max(...habits.map(h => h.streak)) : 0;
+            
+            const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+            const circle = document.getElementById('progressCircle');
+            const circumference = 339.292;
+            circle.style.strokeDasharray = `${circumference}`;
+            circle.style.strokeDashoffset = circumference - (percent / 100) * circumference;
+            document.getElementById('progressPercent').textContent = percent + '%';
+        }
+
+        function generateChart() {
+            const chart = document.getElementById('weekChart');
+            chart.innerHTML = '';
+            for (let i = 0; i < 7; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'chart-bar';
+                bar.style.height = (Math.floor(Math.random() * 70) + 10) + '%';
+                chart.appendChild(bar);
+            }
+        }
+
+        function updateProfileDisplay() {
+            document.getElementById('userNameDisplay').textContent = profile.name.split(' ')[0];
+            document.getElementById('profileName').textContent = profile.name;
+            document.getElementById('profileUsername').textContent = profile.username;
+            document.getElementById('profileEmail').textContent = profile.email;
+            document.getElementById('profileCity').textContent = profile.city;
+            document.getElementById('profileGoal').textContent = profile.goal;
+            if (profile.avatar) document.getElementById('avatarPreview').innerHTML = `<img src="${profile.avatar}">`;
+        }
+
+        function openProfileModal() {
+            document.getElementById('editName').value = profile.name;
+            document.getElementById('editUsername').value = profile.username;
+            document.getElementById('editEmail').value = profile.email;
+            document.getElementById('editCity').value = profile.city;
+            document.getElementById('editGoal').value = profile.goal;
+            document.getElementById('profileModal').classList.add('show');
+        }
+
+        function closeProfileModal() { document.getElementById('profileModal').classList.remove('show'); }
+
+        function saveProfile() {
+            profile.name = document.getElementById('editName').value;
+            profile.username = document.getElementById('editUsername').value;
+            profile.email = document.getElementById('editEmail').value;
+            profile.city = document.getElementById('editCity').value;
+            profile.goal = document.getElementById('editGoal').value;
+            updateProfileDisplay();
+            saveToLocalStorage();
+            closeProfileModal();
+        }
+
+        function handleAvatarUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (re) => { profile.avatar = re.target.result; updateProfileDisplay(); saveToLocalStorage(); };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('evotrack_habits', JSON.stringify(habits));
+            localStorage.setItem('evotrack_profile', JSON.stringify(profile));
+        }
+
+        function loadFromLocalStorage() {
+            const h = localStorage.getItem('evotrack_habits');
+            const p = localStorage.getItem('evotrack_profile');
+            if (h) habits = JSON.parse(h);
+            if (p) profile = JSON.parse(p);
+        }
+
+        function resetAllData() { if (confirm('Сбросить всё?')) { localStorage.clear(); location.reload(); } }
+
+        function exportData() {
+            const data = JSON.stringify({habits, profile});
+            const blob = new Blob([data], {type: 'application/json'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'evotrack_backup.json';
+            a.click();
+        }
+
+        function showNotification(msg) {
+            const n = document.createElement('div');
+            n.textContent = msg;
+            n.style.cssText = `position:fixed; bottom:110px; left:50%; transform:translateX(-50%); background:var(--primary-grad); color:white; padding:10px 20px; border-radius:20px; z-index:1000; animation:slideUp 0.3s;`;
+            document.body.appendChild(n);
+            setTimeout(() => n.remove(), 2000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', -apple-system, sans-serif;
+}
+
+body {
+    background: #4c46b3; /* Фоновый цвет за пределами телефона */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.app {
+    width: 375px;
+    height: 812px;
+    background: #f8fafd;
+    border-radius: 40px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+}
+
+.screen {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+    padding: 40px 20px 100px 20px; /* Отступ сверху побольше, так как нет статус бара */
+    overflow-y: auto;
+}
+
+.screen.active {
+    display: flex;
+}
+
+/* Приветствие */
+.greeting h1 {
+    font-size: 32px;
+    color: #5c59d2;
+    margin-bottom: 5px;
+}
+.date-today {
+    color: #8e9aaf;
+    margin-bottom: 25px;
+}
+
+/* Карточки статистики сверху */
+.stats-cards {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 30px;
+}
+.stat-mini-card {
+    background: white;
+    padding: 15px;
+    border-radius: 20px;
+    flex: 1;
+    text-align: center;
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.05);
+}
+.stat-mini-value {
+    display: block;
+    font-size: 24px;
+    font-weight: bold;
+    color: #5c59d2;
+}
+.stat-mini-label {
+    font-size: 12px;
+    color: #8e9aaf;
+}
+
+/* Привычки */
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+.habits-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.habit-card {
+    background: white;
+    padding: 15px 20px;
+    border-radius: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+}
+.habit-name {
+    font-weight: 600;
+    color: #1e293b;
+}
+.habit-streak {
+    font-size: 12px;
+    color: #6366f1;
+    display: block;
+}
+
+/* Чекбоксы (синие круги) */
+.habit-check {
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid #e2e8f0;
+    cursor: pointer;
+    transition: 0.3s;
+    position: relative;
+}
+.habit-check:checked {
+    background: #6366f1;
+    border-color: #6366f1;
+}
+
+/* Форма добавления */
+.add-habit-form {
+    position: absolute;
+    bottom: 90px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    gap: 10px;
+}
+.add-habit-form input {
+    flex: 1;
+    padding: 15px 20px;
+    border-radius: 25px;
+    border: 1px solid #eef2f6;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+}
+.plus-btn {
+    width: 50px;
+    height: 50px;
+    background: #6366f1;
+    color: white;
+    border: none;
+    border-radius: 25px;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+/* Прогресс-кольцо на экране статистики */
+.progress-ring {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin: 30px 0;
+}
+.progress-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+}
+.progress-big {
+    font-size: 32px;
+    font-weight: 800;
+    color: #6366f1;
+    display: block;
+}
+
+/* Навигация снизу */
+.bottom-nav {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    background: white;
+    display: flex;
+    justify-content: space-around;
+    padding: 15px 10px 25px;
+    border-radius: 30px 30px 0 0;
+    box-shadow: 0 -5px 20px rgba(0,0,0,0.05);
+}
+.nav-btn {
+    background: none;
+    border: none;
+    font-size: 24px;
+    padding: 10px;
+    border-radius: 20px;
+    color: #94a3b8;
+    cursor: pointer;
+}
+.nav-btn.active {
+    background: #6366f1;
+    color: white;
+}
+
+/* Профиль */
+.avatar-large {
+    width: 100px;
+    height: 100px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    color: white;
+    box-shadow: 0 10px 25px rgba(99, 102, 241, 0.3);
+}
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+.info-label { color: #8e9aaf; }
+.info-value { font-weight: 600; color: #1e293b; }
+
+.badges-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 15px;
+}
+.badge {
+    background: white;
+    padding: 12px;
+    border-radius: 20px;
+    text-align: center;
+    font-size: 13px;
+    color: #6366f1;
+    border: 1px solid #eef2f6;
+}
+
+/* Настройки */
+.glass {
+    background: white;
+    border-radius: 25px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+.setting-item {
+    display: flex;
+    justify-content: space-between;
+    margin: 15px 0;
+}
+
+/* Кнопки управления */
+.danger-btn {
+    width: 100%;
+    padding: 15px;
+    border-radius: 20px;
+    border: none;
+    background: #fee2e2;
+    color: #ef4444;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+.export-btn {
+    width: 100%;
+    padding: 15px;
+    border-radius: 20px;
+    border: none;
+    background: #e0f2fe;
+    color: #0ea5e9;
+    font-weight: bold;
+}
